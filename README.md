@@ -24,42 +24,48 @@
 sudo mkdir -p /root/ssh-ca
 sudo chmod 700 /root/ssh-ca
 sudo ssh-keygen -t ed25519 -f /root/ssh-ca/user_ca -C "SSH User CA"
-
+```
 Копируем публичный ключ CA на все целевые узлы (например, на tokyo):
 
-bash
-
+```bash
 sudo scp /root/ssh-ca/user_ca.pub astra@192.168.15.222:/tmp/user_ca.pub
+```
 
 На целевых узлах устанавливаем ключ CA и настраиваем sshd_config:
-bash
 
+```bash
 sudo install -o root -g root -m 644 /tmp/user_ca.pub /etc/ssh/user_ca.pub
 rm /tmp/user_ca.pub
+```
 
 В файле /etc/ssh/sshd_config добавляем:
-text
+
+```text
 
 TrustedUserCAKeys /etc/ssh/user_ca.pub
 PubkeyAuthentication yes
+```
 
 Перезапускаем SSH:
-bash
 
+```bash
 sudo sshd -t
 sudo systemctl reload ssh
+```
 
-2. Выпуск SSH-сертификата для пользователя
+
+### 2. Выпуск SSH-сертификата для пользователя
 
 На london (где находится CA):
-bash
 
+```bash
 sudo ssh-keygen -s /root/ssh-ca/user_ca \
   -I "user-key-2026" \
   -n user,astra \
   -V +52w \
   -z 20260001 \
   /tmp/user_key.pub
+```
 
     -I — идентификатор сертификата.
 
@@ -67,45 +73,48 @@ sudo ssh-keygen -s /root/ssh-ca/user_ca \
 
     -V +52w — срок действия (52 недели).
 
-3. Настройка 2FA (Google Authenticator)
+
+### 3. Настройка 2FA (Google Authenticator)
 
 На узле, куда мы будем заходить (например, tokyo):
-bash
-
+```bash
 sudo apt install -y libpam-google-authenticator
-
+```
 Настраиваем PAM (файл /etc/pam.d/sshd). Добавляем строку:
-text
 
+```text
 auth required pam_google_authenticator.so
+```
 
 В файле /etc/ssh/sshd_config включаем:
-text
-
+```text
 UsePAM yes
 KbdInteractiveAuthentication yes
 AuthenticationMethods publickey,keyboard-interactive:pam
+```
 
 Перезапускаем SSH:
-bash
-
+```bash
 sudo systemctl reload ssh
+```
 
 Теперь при входе нужно будет ввести код из приложения.
 
-4. Настройка TLS-сертификатов (для Nginx)
+
+### 4. Настройка TLS-сертификатов (для Nginx)
 
 Генерируем самоподписанный сертификат для сайта site1.example.com:
-bash
-
+```bash
 sudo mkdir -p /etc/ssl/site1
 sudo openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
   -keyout /etc/ssl/site1/site1.key \
   -out /etc/ssl/site1/site1.crt \
   -subj "/C=RU/ST=Москва/L=Москва/O=Area57/CN=site1.example.com"
+```
 
 Настраиваем Nginx для работы по HTTPS (файл /etc/nginx/sites-available/site1-ssl):
-nginx
+
+```nginx
 
 server {
     listen 443 ssl;
@@ -120,8 +129,9 @@ server {
     ssl_protocols TLSv1.2 TLSv1.3;
     # ... остальные настройки
 }
+```
 
-🔧 Troubleshooting
+## 🔧 Troubleshooting
 Ошибка "Permission denied (publickey)"
 
 Если SSH не пускает, проверь:
@@ -136,9 +146,9 @@ server {
 
 Убедись, что в sshd_config стоит KbdInteractiveAuthentication yes и AuthenticationMethods publickey,keyboard-interactive:pam. Также проверь, что в /etc/pam.d/sshd есть строка с pam_google_authenticator.so.
 📁 Структура репозитория
-text
 
-.
+```text
+
 ├── README.md
 ├── ssh_ca/
 │   ├── sshd_config.example
@@ -147,7 +157,8 @@ text
 │   └── openssl.cnf
 └── scripts/
     └── generate_cert.sh
+```
 
-📄 Лицензия
+## 📄 Лицензия
 
 MIT
