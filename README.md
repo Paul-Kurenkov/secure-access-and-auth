@@ -26,6 +26,7 @@ sudo chmod 700 /root/ssh-ca
 sudo ssh-keygen -t ed25519 -f /root/ssh-ca/user_ca -C "SSH User CA"
 
 Копируем публичный ключ CA на все целевые узлы (например, на tokyo):
+
 bash
 
 sudo scp /root/ssh-ca/user_ca.pub astra@192.168.15.222:/tmp/user_ca.pub
@@ -91,6 +92,7 @@ bash
 sudo systemctl reload ssh
 
 Теперь при входе нужно будет ввести код из приложения.
+
 4. Настройка TLS-сертификатов (для Nginx)
 
 Генерируем самоподписанный сертификат для сайта site1.example.com:
