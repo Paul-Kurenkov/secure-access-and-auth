@@ -1,0 +1,16 @@
+# --- SSH CA Configuration ---
+# Путь к публичному ключу CA, которому мы доверяем
+TrustedUserCAKeys /etc/ssh/user_ca.pub
+
+# Включаем аутентификацию по публичным ключам
+PubkeyAuthentication yes
+
+# --- 2FA (Google Authenticator) Configuration ---
+# Включаем PAM (нужно для 2FA)
+UsePAM yes
+
+# Разрешаем интерактивную аутентификацию (для ввода кода из приложения)
+KbdInteractiveAuthentication yes
+
+# Требуем сначала ключ, потом код из Google Authenticator
+AuthenticationMethods publickey,keyboard-interactive:pam
